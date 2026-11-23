@@ -16,19 +16,6 @@ export const PlaylistsPage = () => {
     { search: debounceSearch, pageNumber: currentPage, pageSize },
     // { refetchOnFocus: true, refetchOnReconnect: true }, // pollingInterval: 3000, skipPollingIfUnfocused: true
   )
-
-  // useEffect(() => {
-  //   if (!error) return
-  //   if ("status" in error) {
-  //     // FetchBaseQueryError
-  //     const errMsg = "error" in error ? error.error : (error.data as { error: string }).error
-  //     toast(errMsg, { type: "error", theme: "colored" })
-  //   } else {
-  //     // SerializedError
-  //     toast(error.message || "Some error occurred", { type: "error", theme: "colored" })
-  //   }
-  // }, [error])
-
   const changePageSizeHandler = (size: number) => {
     setCurrentPage(1)
     setPageSize(size)

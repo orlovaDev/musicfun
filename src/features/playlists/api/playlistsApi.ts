@@ -1,4 +1,3 @@
-// Во избежание ошибок импорт должен быть из `@reduxjs/toolkit/query/react`
 import type {
   CreatePlaylistArgs,
   FetchPlaylistsArgs,
@@ -33,10 +32,63 @@ export const playlistsApi = baseApi.injectEndpoints({
         query: (playlistId) => ({ method: "DELETE", url: `playlists/${playlistId}` }),
         invalidatesTags: ["Playlist"],
       }),
+
       updatePlaylist: build.mutation<void, { playlistId: string; body: UpdatePlaylistArgs }>({
-        query: ({ playlistId, body }) => ({ method: "PUT", url: `playlists/${playlistId}`, body }),
-        invalidatesTags: ["Playlist"],
+        query: ({ playlistId, body }) => ({ url: `playlists/${playlistId}`, method: "PUT", body }),
+        onQueryStarted: async ({ playlistId, body }, { dispatch, queryFulfilled, getState }) => {
+          const args = playlistsApi.util.selectInvalidatedBy(getState(), [{ type: "Playlist" }])
+
+          const patchResults = args.map(({ originalArgs }) =>
+            dispatch(
+              playlistsApi.util.updateQueryData("fetchPlaylists", originalArgs, (state) => {
+                const index = state.data.findIndex((playlist) => playlist.id === playlistId)
+                if (index !== -1) {
+                  state.data[index].attributes = {
+                    ...state.data[index].attributes,
+                    ...body.data.attributes,
+                  }
+                }
+              }),
+            ),
+          )
+
+          try {
+            await queryFulfilled
+          } catch {
+            patchResults.forEach((patchResult) => patchResult.undo())
+          }
+        },
       }),
+
+      // updatePlaylist: build.mutation<void, { playlistId: string; body: UpdatePlaylistArgs }>({
+      //   query: ({ playlistId, body }) => ({ url: `playlists/${playlistId}`, method: "PUT", body }),
+      //   async onQueryStarted({ playlistId, body }, { dispatch, queryFulfilled, getState }) {
+      //     const args = playlistsApi.util.selectCachedArgsForQuery(getState(), "fetchPlaylists")
+      //
+      //     const patchResults = args.map((arg) =>
+      //       dispatch(
+      //         playlistsApi.util.updateQueryData("fetchPlaylists", arg, (state) => {
+      //           const index = state.data.findIndex((playlist) => playlist.id === playlistId)
+      //           if (index !== -1) {
+      //             state.data[index].attributes = {
+      //               ...state.data[index].attributes,
+      //               ...body.data.attributes,
+      //             }
+      //           }
+      //         }),
+      //       ),
+      //     )
+      //
+      //     try {
+      //       await queryFulfilled
+      //     } catch {
+      //       patchResults.forEach((patchResult) => {
+      //         patchResult.undo()
+      //       })
+      //     }
+      //   },
+      // }),
+
       uploadPlaylistCover: build.mutation<Images, { playlistId: string; file: File }>({
         query: ({ playlistId, file }) => {
           const formData = new FormData()

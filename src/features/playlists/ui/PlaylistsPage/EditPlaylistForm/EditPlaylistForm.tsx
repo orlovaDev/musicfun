@@ -25,10 +25,7 @@ export const EditPlaylistForm = ({ playlistId, setPlaylistId, editPlaylist, regi
       body: requestBody,
       playlistId: playlistId,
     })
-      .unwrap()
-      .then(() => {
-        setPlaylistId(null)
-      })
+    setPlaylistId(null)
   }
 
   return (
