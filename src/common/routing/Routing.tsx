@@ -5,6 +5,7 @@ import { TracksPage } from "@/features/tracks/ui/TracksPage"
 import { ProfilePage } from "@/features/auth/ui/ProfilePage"
 import { PageNotFound } from "@/common/components"
 import { Path } from "@/common/constants"
+import { OAuthCallback } from "@/features/auth/ui/OAuthCallback/OAuthCallback.tsx"
 
 export const Routing = () => (
   <Routes>
@@ -12,6 +13,8 @@ export const Routing = () => (
     <Route path={Path.Playlists} element={<PlaylistsPage />} />
     <Route path={Path.Tracks} element={<TracksPage />} />
     <Route path={Path.Profile} element={<ProfilePage />} />
+    <Route path={Path.OAuthRedirect} element={<OAuthCallback />} />
+    <Route path={Path.NotFound} element={<PageNotFound />} />
     <Route path={Path.NotFound} element={<PageNotFound />} />
   </Routes>
 )

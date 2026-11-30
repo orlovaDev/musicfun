@@ -21,7 +21,9 @@ export const playlistsApi = baseApi.injectEndpoints({
       // Типизация аргументов (<возвращаемый тип, тип query аргументов (`QueryArg`)>)
       // `query` по умолчанию создает запрос `get` и указание метода необязательно
       fetchPlaylists: build.query<PlaylistsResponse, FetchPlaylistsArgs>({
-        query: (params) => ({ method: "GET", url: "playlists", params }),
+        query: (params) => {
+          return { method: "GET", url: "playlists", params }
+        },
         providesTags: ["Playlist"],
       }),
       createPlaylist: build.mutation<{ data: PlaylistData }, CreatePlaylistArgs>({
