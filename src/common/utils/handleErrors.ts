@@ -24,8 +24,16 @@ export const handleErrors = (error: FetchBaseQueryError) => {
         }
         break
 
-      case 401:
       case 400:
+        if (isErrorWithDetailArray(error.data)) {
+          const errorMessage = error.data.errors[0].detail
+          if (errorMessage.includes("refreshToken")) return
+          errorToast(trimToMaxLength(errorMessage))
+        } else {
+          errorToast(JSON.stringify(error.data))
+        }
+        break
+
       case 403:
       case 429:
         if (isErrorWithDetailArray(error.data)) {
