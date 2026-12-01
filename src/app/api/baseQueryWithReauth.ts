@@ -41,7 +41,7 @@ export const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, Fetch
           result = await baseQuery(args, api, extraOptions)
         } else {
           // Если обновление токена не удалось — выполняем выход из системы
-          // @ts-expect-error
+          // @ts-expect-error endpoints.logout добавляется позже через injectEndpoints
           api.dispatch(baseApi.endpoints.logout.initiate())
         }
       } finally {
