@@ -2,11 +2,12 @@ import type {
   CreatePlaylistArgs,
   FetchPlaylistsArgs,
   PlaylistData,
-  PlaylistsResponse,
   UpdatePlaylistArgs,
 } from "@/features/playlists/api/playlistsApi.types.ts"
 import { baseApi } from "@/app/api/baseApi.ts"
 import type { Images } from "@/common/types"
+import { playlistsResponseSchema } from "@/features/playlists/model/playlists.schemas.ts"
+import { errorToast } from "@/common/utils"
 
 // `createApi` - функция из `RTK Query`, позволяющая создать объект `API`
 // для взаимодействия с внешними `API` и управления состоянием приложения
@@ -20,9 +21,14 @@ export const playlistsApi = baseApi.injectEndpoints({
     return {
       // Типизация аргументов (<возвращаемый тип, тип query аргументов (`QueryArg`)>)
       // `query` по умолчанию создает запрос `get` и указание метода необязательно
-      fetchPlaylists: build.query<PlaylistsResponse, FetchPlaylistsArgs>({
-        query: (params) => {
+      fetchPlaylists: build.query({
+        query: (params: FetchPlaylistsArgs) => {
           return { method: "GET", url: "playlists", params }
+        },
+        responseSchema: playlistsResponseSchema,
+        catchSchemaFailure: (err) => {
+          errorToast("Zod error. Details in the console", err.issues)
+          return { status: "CUSTOM_ERROR", error: "Schema validation failed" }
         },
         providesTags: ["Playlist"],
       }),

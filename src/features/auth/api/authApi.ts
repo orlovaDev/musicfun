@@ -13,7 +13,7 @@ export const authApi = baseApi.injectEndpoints({
         return {
           url: `auth/login`,
           method: "post",
-          body: { ...payload, accessTokenTTL: "3m" },
+          body: { ...payload, rememberMe: true, accessTokenTTL: "2h" },
         }
       },
       onQueryStarted: async (_args, { dispatch, queryFulfilled }) => {

@@ -13,6 +13,8 @@ export const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, Fetch
   api,
   extraOptions,
 ) => {
+  // await new Promise((resolve) => setTimeout(resolve, 2000))
+
   // Ждём завершения любого текущего процесса обновления токена (если мьютекс заблокирован)
   await mutex.waitForUnlock()
 

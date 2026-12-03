@@ -1,37 +1,16 @@
-import type { Images, Tag, User } from "@/common/types"
-import type { CurrentUserReaction } from "@/common/enums"
+import * as z from "zod"
+import {
+  createPlaylistSchema,
+  playlistAttributesSchema,
+  playlistDataSchema,
+  playlistMetaSchema,
+  playlistsResponseSchema,
+} from "@/features/playlists/model/playlists.schemas"
 
-export type PlaylistsResponse = {
-  data: PlaylistData[]
-  meta: PlaylistMeta
-}
-
-export type PlaylistData = {
-  id: string
-  type: "playlists"
-  attributes: PlaylistAttributes
-}
-
-export type PlaylistMeta = {
-  page: number
-  pageSize: number
-  totalCount: number
-  pagesCount: number
-}
-
-export type PlaylistAttributes = {
-  title: string
-  description: string
-  addedAt: string
-  updatedAt: string
-  order: number
-  dislikesCount: number
-  likesCount: number
-  tags: Tag[]
-  images: Images
-  user: User
-  currentUserReaction: CurrentUserReaction
-}
+export type PlaylistMeta = z.infer<typeof playlistMetaSchema>
+export type PlaylistAttributes = z.infer<typeof playlistAttributesSchema>
+export type PlaylistData = z.infer<typeof playlistDataSchema>
+export type PlaylistsResponse = z.infer<typeof playlistsResponseSchema>
 
 // Arguments
 export type FetchPlaylistsArgs = {
@@ -45,10 +24,7 @@ export type FetchPlaylistsArgs = {
   trackId?: string
 }
 
-export type CreatePlaylistAttributes = {
-  title: string
-  description: string
-}
+export type CreatePlaylistAttributes = z.infer<typeof createPlaylistSchema>
 
 export type CreatePlaylistArgs = {
   data: {
