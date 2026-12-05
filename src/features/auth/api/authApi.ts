@@ -1,21 +1,25 @@
 import { baseApi } from "@/app/api/baseApi.ts"
-import type { LoginArgs, LoginResponse, MeResponse } from "@/features/auth/api/authApi.types.ts"
+import type { LoginArgs } from "@/features/auth/api/authApi.types"
 import { AUTH_KEYS } from "@/common/constants"
+import { withZodCatch } from "@/common/utils"
+import { loginResponseSchema, meResponseSchema } from "@/features/auth/model/auth.schemas"
 
 export const authApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
-    getMe: build.query<MeResponse, void>({
+    getMe: build.query({
       query: () => `auth/me`,
+      ...withZodCatch(meResponseSchema),
       providesTags: ["Auth"],
     }),
-    login: build.mutation<LoginResponse, LoginArgs>({
-      query: (payload) => {
+    login: build.mutation({
+      query: (payload: LoginArgs) => {
         return {
           url: `auth/login`,
           method: "post",
           body: { ...payload, rememberMe: true, accessTokenTTL: "2h" },
         }
       },
+      ...withZodCatch(loginResponseSchema),
       onQueryStarted: async (_args, { dispatch, queryFulfilled }) => {
         const { data } = await queryFulfilled
         localStorage.setItem(AUTH_KEYS.accessToken, data.accessToken)
