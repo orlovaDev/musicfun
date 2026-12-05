@@ -1,2 +1,2 @@
 export { Path } from "./routerPaths"
-export { AUTH_KEYS } from "./constants"
+export { AUTH_KEYS, SOCKET_EVENTS } from "./constants"

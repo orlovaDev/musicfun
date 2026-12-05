@@ -1,6 +1,7 @@
 import type {
   CreatePlaylistArgs,
   FetchPlaylistsArgs,
+  PlaylistCreatedEvent,
   UpdatePlaylistArgs,
 } from "@/features/playlists/api/playlistsApi.types.ts"
 import { baseApi } from "@/app/api/baseApi.ts"
@@ -8,6 +9,8 @@ import type { Images } from "@/common/types"
 import { playlistCreateResponseSchema, playlistsResponseSchema } from "@/features/playlists/model/playlists.schemas.ts"
 import { withZodCatch } from "@/common/utils"
 import { imagesSchema } from "@/common/schemas"
+import { subscribeToEvent } from "@/common/socket/subscribeToEvent.ts"
+import { SOCKET_EVENTS } from "@/common/constants"
 
 // `createApi` - функция из `RTK Query`, позволяющая создать объект `API`
 // для взаимодействия с внешними `API` и управления состоянием приложения
@@ -26,6 +29,25 @@ export const playlistsApi = baseApi.injectEndpoints({
           return { method: "GET", url: "playlists", params }
         },
         ...withZodCatch(playlistsResponseSchema),
+        keepUnusedDataFor: 0, // 👈 очистка сразу после размонтирования
+        onCacheEntryAdded: async (_arg, { updateCachedData, cacheDataLoaded, cacheEntryRemoved }) => {
+          // Ждем разрешения начального запроса перед продолжением
+          await cacheDataLoaded
+
+          const unsubscribe = subscribeToEvent<PlaylistCreatedEvent>(SOCKET_EVENTS.PLAYLIST_CREATED, (msg) => {
+            const newPlaylist = msg.payload.data
+            updateCachedData((state) => {
+              state.data.pop()
+              state.data.unshift(newPlaylist)
+              state.meta.totalCount = state.meta.totalCount + 1
+              state.meta.pagesCount = Math.ceil(state.meta.totalCount / state.meta.pageSize)
+            })
+          })
+
+          // CacheEntryRemoved разрешится, когда подписка на кеш больше не активна
+          await cacheEntryRemoved
+          unsubscribe()
+        },
         providesTags: ["Playlist"],
       }),
       createPlaylist: build.mutation({
