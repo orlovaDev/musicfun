@@ -1,13 +1,13 @@
 import type {
   CreatePlaylistArgs,
   FetchPlaylistsArgs,
-  PlaylistData,
   UpdatePlaylistArgs,
 } from "@/features/playlists/api/playlistsApi.types.ts"
 import { baseApi } from "@/app/api/baseApi.ts"
 import type { Images } from "@/common/types"
-import { playlistsResponseSchema } from "@/features/playlists/model/playlists.schemas.ts"
-import { errorToast } from "@/common/utils"
+import { playlistCreateResponseSchema, playlistsResponseSchema } from "@/features/playlists/model/playlists.schemas.ts"
+import { withZodCatch } from "@/common/utils"
+import { imagesSchema } from "@/common/schemas"
 
 // `createApi` - функция из `RTK Query`, позволяющая создать объект `API`
 // для взаимодействия с внешними `API` и управления состоянием приложения
@@ -25,22 +25,18 @@ export const playlistsApi = baseApi.injectEndpoints({
         query: (params: FetchPlaylistsArgs) => {
           return { method: "GET", url: "playlists", params }
         },
-        responseSchema: playlistsResponseSchema,
-        catchSchemaFailure: (err) => {
-          errorToast("Zod error. Details in the console", err.issues)
-          return { status: "CUSTOM_ERROR", error: "Schema validation failed" }
-        },
+        ...withZodCatch(playlistsResponseSchema),
         providesTags: ["Playlist"],
       }),
-      createPlaylist: build.mutation<{ data: PlaylistData }, CreatePlaylistArgs>({
-        query: (body) => ({ method: "POST", url: "playlists", body }),
+      createPlaylist: build.mutation({
+        query: (body: CreatePlaylistArgs) => ({ method: "POST", url: "playlists", body }),
+        ...withZodCatch(playlistCreateResponseSchema),
         invalidatesTags: ["Playlist"],
       }),
       deletePlaylist: build.mutation<void, string>({
         query: (playlistId) => ({ method: "DELETE", url: `playlists/${playlistId}` }),
         invalidatesTags: ["Playlist"],
       }),
-
       updatePlaylist: build.mutation<void, { playlistId: string; body: UpdatePlaylistArgs }>({
         query: ({ playlistId, body }) => ({ url: `playlists/${playlistId}`, method: "PUT", body }),
         onQueryStarted: async ({ playlistId, body }, { dispatch, queryFulfilled, getState }) => {
@@ -67,42 +63,13 @@ export const playlistsApi = baseApi.injectEndpoints({
           }
         },
       }),
-
-      // updatePlaylist: build.mutation<void, { playlistId: string; body: UpdatePlaylistArgs }>({
-      //   query: ({ playlistId, body }) => ({ url: `playlists/${playlistId}`, method: "PUT", body }),
-      //   async onQueryStarted({ playlistId, body }, { dispatch, queryFulfilled, getState }) {
-      //     const args = playlistsApi.util.selectCachedArgsForQuery(getState(), "fetchPlaylists")
-      //
-      //     const patchResults = args.map((arg) =>
-      //       dispatch(
-      //         playlistsApi.util.updateQueryData("fetchPlaylists", arg, (state) => {
-      //           const index = state.data.findIndex((playlist) => playlist.id === playlistId)
-      //           if (index !== -1) {
-      //             state.data[index].attributes = {
-      //               ...state.data[index].attributes,
-      //               ...body.data.attributes,
-      //             }
-      //           }
-      //         }),
-      //       ),
-      //     )
-      //
-      //     try {
-      //       await queryFulfilled
-      //     } catch {
-      //       patchResults.forEach((patchResult) => {
-      //         patchResult.undo()
-      //       })
-      //     }
-      //   },
-      // }),
-
       uploadPlaylistCover: build.mutation<Images, { playlistId: string; file: File }>({
         query: ({ playlistId, file }) => {
           const formData = new FormData()
           formData.append("file", file)
           return { method: "POST", url: `playlists/${playlistId}/images/main`, body: formData }
         },
+        ...withZodCatch(imagesSchema),
         invalidatesTags: ["Playlist"],
       }),
       deletePlaylistCover: build.mutation<void, { playlistId: string }>({
