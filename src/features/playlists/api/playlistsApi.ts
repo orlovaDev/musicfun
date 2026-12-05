@@ -2,6 +2,7 @@ import type {
   CreatePlaylistArgs,
   FetchPlaylistsArgs,
   PlaylistCreatedEvent,
+  PlaylistUpdatedEvent,
   UpdatePlaylistArgs,
 } from "@/features/playlists/api/playlistsApi.types.ts"
 import { baseApi } from "@/app/api/baseApi.ts"
@@ -34,19 +35,30 @@ export const playlistsApi = baseApi.injectEndpoints({
           // Ждем разрешения начального запроса перед продолжением
           await cacheDataLoaded
 
-          const unsubscribe = subscribeToEvent<PlaylistCreatedEvent>(SOCKET_EVENTS.PLAYLIST_CREATED, (msg) => {
-            const newPlaylist = msg.payload.data
-            updateCachedData((state) => {
-              state.data.pop()
-              state.data.unshift(newPlaylist)
-              state.meta.totalCount = state.meta.totalCount + 1
-              state.meta.pagesCount = Math.ceil(state.meta.totalCount / state.meta.pageSize)
-            })
-          })
+          const unsubscribes = [
+            subscribeToEvent<PlaylistCreatedEvent>(SOCKET_EVENTS.PLAYLIST_CREATED, (msg) => {
+              const newPlaylist = msg.payload.data
+              updateCachedData((state) => {
+                state.data.pop()
+                state.data.unshift(newPlaylist)
+                state.meta.totalCount = state.meta.totalCount + 1
+                state.meta.pagesCount = Math.ceil(state.meta.totalCount / state.meta.pageSize)
+              })
+            }),
+            subscribeToEvent<PlaylistUpdatedEvent>(SOCKET_EVENTS.PLAYLIST_UPDATED, (msg) => {
+              const newPlaylist = msg.payload.data
+              updateCachedData((state) => {
+                const index = state.data.findIndex((playlist) => playlist.id === newPlaylist.id)
+                if (index !== -1) {
+                  state.data[index] = { ...state.data[index], ...newPlaylist }
+                }
+              })
+            }),
+          ]
 
           // CacheEntryRemoved разрешится, когда подписка на кеш больше не активна
           await cacheEntryRemoved
-          unsubscribe()
+          unsubscribes.forEach((unsubscribe) => unsubscribe())
         },
         providesTags: ["Playlist"],
       }),
